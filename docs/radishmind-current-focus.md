@@ -1,6 +1,6 @@
 # RadishMind 当前推进焦点
 
-更新时间：2026-12-08（收尾复核完成，下一次建议联验单 Agent 交付包冷恢复）
+规划复核日期 2026-12-12。下一次本机验证限于一个单 Agent 交付包的冷恢复。
 
 ## 文档职责
 
@@ -12,8 +12,8 @@
 
 - 2026-11-14 已停用 Pencil。单 Agent 已确认的六幅稿继续用于阶段 1，新 UI 任务按[代表设计协作模型](features/user-workspace/radishmind-family-ui-productization-v1.md#代表设计协作模型)评审。
 
-- **阶段 1 的正式 Web 单 Agent 技术交付已验收，当前停在真实单 Agent 价值复核的进入条件。** 阶段 0 四项退出条件已通过，正式采用冻结的 OpenHands SDK `1.59.0+radishmind.1` 作为固定 Go 单 Agent 的受限编码执行层。公开合同、范围与 A 级画板已获项目所有者确认。[阶段 0 结论](task-cards/development-task-probe-v1-plan.md#2026-11-25-sdk-接收确认与阶段-0-采用复评)
-- [本机持久工作台](features/user-workspace/local-persistent-workbench-delivery-v1.md)继续作为交付基座。macOS 宿主机、`linux/arm64` 容器、OrbStack 仿真的 `linux/amd64` 容器与 Windows 11 ARM64 PowerShell 已有技术证据。原生 Linux x86-64 宿主仍待验收，独立用户试用按要求暂不安排。
+- **受控开发阶段 1 已通过正式 Web 单 Agent 的固定响应技术验收，真实任务价值复核等待获准模型窗口。** 受控开发阶段 0 四项退出条件已通过，正式采用冻结的 OpenHands SDK `1.59.0+radishmind.1` 作为固定 Go 单 Agent 的受限编码执行层。公开合同、范围与 A 级画板已获项目所有者确认。[阶段 0 结论](task-cards/development-task-probe-v1-plan.md#2026-11-25-sdk-接收确认与阶段-0-采用复评)
+- 平台第一阶段以[本机持久工作台](features/user-workspace/local-persistent-workbench-delivery-v1.md)为交付目标。macOS 宿主机、`linux/arm64` 容器、OrbStack 仿真的 `linux/amd64` 容器与 Windows 11 ARM64 PowerShell 已有技术证据。原生 Linux x86-64 宿主仍待验收，独立用户试用按要求暂不安排。
 - 成熟度保持**内部开发者预览**。本机交付、真实任务效果与按需共享 / 业务接入的顺序保持；跨版本回归审查仍为候选。真实模型试用继续暂停，固定响应执行需显式配置。
 
 <a id="next-actions"></a>
@@ -30,15 +30,17 @@
 
 <a id="接下来事项2026-11-25"></a>
 
-## 接下来事项（2026-12-08）
+<a id="接下来事项2026-12-08"></a>
 
-**下一次本机验证建议。** 在 macOS 隔离目录复用既有固定响应联调夹具，用一个代表任务串起「显式保存交付包 → 停服冷备份 → 恢复至新目录 → 按原标识重读和导出」。核对恢复前后的包标识和包摘要，确认测试记录仍指向同一候选摘要，并用既有 `ParseExport` 验证 JSON。确认重读沿用原记录，执行配置需在恢复后显式选定。以一份备份和一个恢复目标为上限，通过后记录结果，可复现的断点才进入修复。需要服务或容器运行窗口时按既有规则确认。[工作台冷恢复](platform/local-persistent-workbench-operations-v1.md#冷备份升级和恢复) · [单 Agent 公开交付合同](contracts/development-task-delivery-v1.md)
+## 接下来事项（2026-12-12）
+
+**下一次本机验证建议。** 在 macOS 隔离目录复用既有固定响应联调夹具，用一个代表任务串起「显式保存交付包 → 停服冷备份 → 恢复至新目录 → 按原标识重读和导出」。核对恢复前后的包标识和包摘要，确认测试记录仍指向同一候选摘要，并用既有 `ParseExport` 验证 JSON。确认重读沿用原记录，执行配置需在恢复后显式选定。只验一个任务、一份备份和一个新目录。通过后记录结果并结束本批。若失败，仅修复可复现的断点，再按原路径复验。需要服务或容器运行窗口时按既有规则确认。[工作台冷恢复](platform/local-persistent-workbench-operations-v1.md#冷备份升级和恢复) · [单 Agent 公开交付合同](contracts/development-task-delivery-v1.md)
 
 **所有者选定的 Gateway 历史请求只读轨迹首批已交付。** 在原请求详情按顺序查看当次路由计划、主备尝试、回退依据与请求结果，明确旧记录和派发证据缺口。进一步扩展按实际审查需要确认。[历史轨迹首批](features/gateway/gateway-routing-decision-explanation-attempt-trace-v1.md#historical-request-trace)
 
-受控开发的有限真实单 Agent 价值复核等待获准模型窗口。窗口恢复后，先用可信宿主的 `ConnectDevelopmentNativeHTTP` 核对一个精确提供方和模型的非流式工具往返、实报用量和派发前完整输入上界。资格核对通过后，确认真实任务接线，以现有合成三文件 Go 任务为首个样本，记录质量、干预、失败与成本，据此决定团队投入。[价值复核点](features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review)
+**受控开发在恢复演练后等待真实模型窗口。** 当前开发任务使用 `fixedTaskBackend`。在此之前暂缓组建固定团队和新建评测设施，仅按需处理实际故障。获准后先确定任务、数据及费用和时间上限，再用可信宿主的 `ConnectDevelopmentNativeHTTP` 核对一个精确提供方和模型的非流式工具往返、实报用量与派发前完整输入上界。资格通过后确认真实任务接线，沿用三文件 Go 合成任务，独立核对实际候选与测试，记录误报完成、干预、返工、失败、耗时和费用。单题仅供初筛。依据有限样本决定继续投入团队、先修正单 Agent 或暂缓。平台通用诊断任务按[真实任务与模型效果](radishmind-roadmap.md#第二阶段真实任务与模型效果)单独判断。[价值复核点](features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review)
 
-日常开发在本机 macOS 完善工作台和单 Agent 功能，受限执行所需的 Docker 容器按任务使用。功能完善、准备正式发布并转入长期维护时，再集中开展 Linux / Windows 宿主兼容。届时在原生 Linux x86-64 宿主沿 `./start.sh workbench` 验证构建、初始化、Prompt / Workflow 固定响应与显式保存、运行中拒绝备份、停服、冷重启和新目录恢复。[工作台运行指南](platform/local-persistent-workbench-operations-v1.md#宿主机准备与启动)
+本机 macOS 上优先处理影响工作台和单 Agent 交付的具体问题，受限执行所需的 Docker 容器按任务使用。功能完善、准备正式发布并转入长期维护时，再集中开展 Linux / Windows 宿主兼容。届时在原生 Linux x86-64 宿主沿 `./start.sh workbench` 验证构建、初始化、Prompt / Workflow 固定响应与显式保存、运行中拒绝备份、停服、冷重启和新目录恢复。[工作台运行指南](platform/local-persistent-workbench-operations-v1.md#宿主机准备与启动)
 
 开发只用本机 macOS，优先完成当前可做的功能。本机不再提供 Windows / Linux UTM 虚拟机，待相应机器到位后再做原生兼容验收。特殊验证可用 Docker，移动端可复用本机已有的 Android / iOS 模拟器。每轮先检查可用空间，结束或中止后清理本轮容器、测试卷、绑定挂载目录中的测试数据，以及模拟器里的测试应用、数据和临时文件。保留共享卷、宿主原文件和已有模拟器。
 
@@ -52,7 +54,7 @@ Windows 11 ARM64 的 `pwsh ./start.ps1 workbench` 已验证同一技术链和正
 
 [来源裁决](features/workflow/controlled-software-development-team/framework-and-gateway-integration-v1.md#closeout-decision)分别标清实际使用 / 交付依据、既定来源要求、额外复现研究；不是把全部未知自动叠成同一门槛，也不自动豁免已接受要求。下一批须明确投入上限、复核点和结束决定；路径不成立就改选或等待，不维护多个候选，不继续派生来源链或通用构建体系。
 
-阶段 1 只用固定三文件 Go、单模型串行工具、一次尝试、受保护测试和显式保存；通用 Git、任意命令 / 依赖、团队 / 群聊返修、额外数据库 / 平台、完整路由解释 / 回放与自动合入后置。运行详情仅交付合同必需且可追溯的信息；未知值和未确认终止不得伪装为成功。
+受控开发阶段 1 只用固定三文件 Go、单模型串行工具、一次尝试、受保护测试和显式保存；通用 Git、任意命令 / 依赖、团队 / 群聊返修、额外数据库 / 平台、完整路由解释 / 回放与自动合入后置。运行详情仅交付合同必需且可追溯的信息；未知值和未确认终止不得伪装为成功。
 
 本机工作台已补齐仿真 `linux/amd64` 容器的固定响应、冷重启和新目录恢复证据。原生 Linux x86-64 宿主仍待验收，独立用户首次与持续使用按所有者要求暂缓。[AMD64 验收记录](devlogs/2026-W49.md#2026-12-01-linuxamd64-工作台技术验收)
 
@@ -67,7 +69,7 @@ Windows 11 ARM64 的 `pwsh ./start.ps1 workbench` 已验证同一技术链和正
 | 已完成技术验收 | Windows 11 ARM64 PowerShell 本机工作台 | 固定响应、显式保存、并发备份拒绝、冷重启与新目录恢复已验证 |
 | 交付待办，暂缓 | 本机持久工作台独立使用 | 后续按指南验证独立用户首次与持续使用 |
 | 已完成 | 受控软件开发团队阶段 0 | 四项退出条件复评通过，冻结 SDK 在已确认的范围正式采用 |
-| 已完成 | 阶段 1 单 Agent 隔离开发交付 | 固定响应技术出口已通过正式工作台验收，覆盖确认、运行中取消、审阅、保存、导出和冷重启重读 |
+| 已完成 | 受控开发阶段 1 单 Agent 隔离开发交付 | 固定响应技术出口已通过正式工作台验收，覆盖确认、运行中取消、审阅、保存、导出和冷重启重读 |
 | 后续团队与完整比较 | 固定团队及阶段 4 效果比较 | 单 Agent 价值复核支持继续投入并确认团队范围后才推进；完整比较沿原可比基线 |
 | 按需求选择 | 团队共享或业务接入 | 实际用户 / 环境 / 负责人或上层挂载点明确；选一个目标交付，不同时铺开 |
 | 候选 | 跨版本回归审查等增强 | 有持续使用证据，能说明现有手工路径的具体阻塞与收益 |
