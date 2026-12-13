@@ -157,12 +157,12 @@
   <!-- 节点只登记一次归属和直接上游。sources 中的路径相对仓库根目录。 -->
   <script type="application/json" id="map-data">
 {
-  "focus": "value",
+  "focus": "mind",
   "nodes": [
     {
       "id": "mind", "parent": null, "title": "RadishMind",
-      "status": "部分交付", "stage": "内部开发者预览",
-      "note": "平台连接应用创建、受控运行、结果审查和回归验证。macOS 已验证单个合成交付包的冷恢复与导出。真实单 Agent 价值复核等待模型窗口获准。",
+      "status": "部分交付", "stage": "长期观察与维护 · 内部开发者预览",
+      "note": "暂停新功能开发，优先处理安全问题、数据完整性风险和可复现故障。按需维护兼容性与文档。恢复开发由项目所有者根据实际需求和资源决定。",
       "sources": [
         ["docs/radishmind-current-focus.md","RadishMind 当前推进焦点"],
         ["docs/radishmind-capability-matrix.md","RadishMind 能力矩阵"]
@@ -774,7 +774,7 @@
     },
     {
       "id": "value", "parent": "devteam", "title": "真实单 Agent 价值复核",
-      "status": "暂停", "stage": "下一开发阶段 · 等待获准模型窗口",
+      "status": "暂停", "stage": "恢复开发后待确认模型窗口",
       "note": "先核对一个精确提供方和模型的工具往返、实报用量及完整输入上界，再沿固定三文件 Go 任务记录质量、干预、失败和成本，决定是否投入固定团队。",
       "sources": [
         ["docs/features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review","真实单 Agent 价值复核与投入决定"],

@@ -1,6 +1,6 @@
 # RadishMind 阶段路线图
 
-更新时间：2026-12-08（Windows ARM64 本机工作台已完成技术验收）
+2026-12-13 更新，转入长期观察与维护。
 
 ## 文档职责
 
@@ -108,6 +108,8 @@ Go 平台负责任务状态、授权与预算，固定 Go 单 Agent 使用已验
 阶段 1 技术验收可使用明确标记的固定响应，但它不证明自主开发价值。完成后先按[实施专题](features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review)作有限真实单 Agent 价值复核，再决定阶段 2；真实模型窗口缺失就保持等待，不自动展开团队或新准备工程。阶段 4 保留完整单 Agent / 团队比较，不必等团队和持续协作全部做完才首次检验单 Agent 质量。
 
 ## 当前执行顺位
+
+项目所有者已决定暂停新功能开发。维护期优先处理安全、数据完整性和现有功能故障，按需解决兼容问题与修正文档。保留本机交付、真实任务效果和按需接入的长期顺序。恢复开发时由所有者依据具体需求和可用资源确定范围，现有技术验收与待验证项分别保留。
 
 当前动作、阻塞与停止线只由[当前推进焦点](radishmind-current-focus.md#next-actions)维护；[能力专题地图](features/README.md)连接产品面、功能子专题与任务 / 验收来源。
 
