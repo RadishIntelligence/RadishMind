@@ -131,7 +131,7 @@
   </div></header>
   <main class="wrap">
     <div class="intro"><div><h1>架构与进度图</h1><p>沿树枝查看模块归属，选择节点追踪上下游、交付阶段与验收依据。</p></div>
-      <div class="stamp">最近复核 <time datetime="2026-12-08">2026-12-08</time></div></div>
+      <div class="stamp">最近复核 <time datetime="2026-12-13">2026-12-13</time></div></div>
     <div class="workspace">
       <div class="toolbar" role="group" aria-label="查找模块">
         <label class="search"><input id="search" type="search" aria-label="搜索模块、阶段或代码路径" placeholder="搜索模块、阶段或代码路径"></label>
@@ -157,12 +157,12 @@
   <!-- 节点只登记一次归属和直接上游。sources 中的路径相对仓库根目录。 -->
   <script type="application/json" id="map-data">
 {
-  "focus": "wb-backup",
+  "focus": "mind",
   "nodes": [
     {
       "id": "mind", "parent": null, "title": "RadishMind",
-      "status": "部分交付", "stage": "内部开发者预览",
-      "note": "平台连接应用创建、受控运行、结果审查和回归验证。下一次本机验证建议联验已保存开发包的冷恢复与导出。真实单 Agent 价值复核等待获准模型窗口。",
+      "status": "部分交付", "stage": "长期观察与维护 · 内部开发者预览",
+      "note": "暂停新功能开发，优先处理安全问题、数据完整性风险和可复现故障。按需维护兼容性与文档。恢复开发由项目所有者根据实际需求和资源决定。",
       "sources": [
         ["docs/radishmind-current-focus.md","RadishMind 当前推进焦点"],
         ["docs/radishmind-capability-matrix.md","RadishMind 能力矩阵"]
@@ -208,11 +208,11 @@
     {
       "id": "wb-backup", "parent": "workbench", "title": "冷备份、升级与恢复",
       "status": "阶段已验", "stage": "本机数据生命周期",
-      "note": "macOS CLI 已复核绝对备份路径和新目录恢复。恢复副本经复验后才发布到正式路径。下一次建议用一份单 Agent 合成交付包核对冷恢复后的原标识、测试证据与导出。",
+      "note": "macOS CLI 已复核备份路径和新目录恢复，副本经复验后才发布到正式路径。单 Agent 合成交付包恢复后可按原标识读取和导出，历史任务未重放，执行配置需重新指定。",
       "sources": [
         ["docs/platform/local-persistent-workbench-operations-v1.md#冷备份升级和恢复","工作台冷备份、升级和恢复"],
         ["docs/devlogs/2026-W50.md#2026-12-08-本机工作台复验通过后发布恢复库","macOS 恢复复验"],
-        ["docs/radishmind-current-focus.md#next-actions","接下来事项"]
+        ["docs/devlogs/2026-W50.md#single-agent-cold-restore","单 Agent 交付包冷恢复记录"]
       ],
       "upstream": {"sqlite":"共享数据文件"}
     },
@@ -724,9 +724,10 @@
     {
       "id": "package", "parent": "single", "title": "开发包与交付历史",
       "status": "阶段已验", "stage": "共享 SQLite · 精确读取与导出",
-      "note": "developmentartifact 持有不可变开发包，保存与幂等回执共用事务。已保存包支持分页，ARM64 工作台已验证冷重启按原标识重读和单包 JSON 导出。",
+      "note": "developmentartifact 持有不可变开发包，保存与幂等回执共用事务。ARM64 工作台已验证冷重启重读和导出。macOS 冷恢复后，合成包的原保存记录与导出一致，测试证据仍指向同一候选。",
       "sources": [
         ["docs/contracts/development-artifact-v1.md","受控开发：产物保存与导出合同 v1"],
+        ["docs/features/user-workspace/local-persistent-workbench-delivery-v1.md#saved-task-cold-restore","新目录恢复与精确重读"],
         ["docs/contracts/development-task-delivery-v1.md","单 Agent 开发任务：公开交付合同 v1"]
       ],
       "upstream": {"sqlite":"产物组件"}
@@ -773,10 +774,10 @@
     },
     {
       "id": "value", "parent": "devteam", "title": "真实单 Agent 价值复核",
-      "status": "暂停", "stage": "下一开发阶段 · 等待获准模型窗口",
+      "status": "暂停", "stage": "恢复开发后待确认模型窗口",
       "note": "先核对一个精确提供方和模型的工具往返、实报用量及完整输入上界，再沿固定三文件 Go 任务记录质量、干预、失败和成本，决定是否投入固定团队。",
       "sources": [
-        ["docs/features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md","受控开发团队：实施顺序与效果验证 v1"],
+        ["docs/features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review","真实单 Agent 价值复核与投入决定"],
         ["docs/radishmind-current-focus.md","RadishMind 当前推进焦点"]
       ],
       "upstream": {"single":"技术出口","live":"模型与费用窗口"}

@@ -2,6 +2,8 @@
 
 `RadishMind` 是 `Radish` 体系下的 AI 工具、工作流、模型网关和 Copilot 集成平台，不是上层业务真相源。
 
+**长期观察与维护 · 内部开发者预览**（2026-12-13 起）。暂停新功能开发，优先处理安全问题、数据完整性风险和可复现故障，按需维护兼容性与文档。安全问题请按[安全策略](SECURITY.md)私下报告。恢复条件见[当前推进焦点](docs/radishmind-current-focus.md#next-actions)。
+
 ## 入口
 
 - [文档入口](docs/README.md)
@@ -29,7 +31,7 @@
 
 这些是现有开发入口，持久化产品链需要按[项目指南](docs/radishmind-project-guide.md)选择对应配置。当前[本机持久工作台交付](docs/features/user-workspace/local-persistent-workbench-delivery-v1.md)已实现统一启动 / 配置与恢复命令，使用见[工作台指南](docs/platform/local-persistent-workbench-operations-v1.md)；宿主机浏览器主链及 `linux/arm64` 容器运行、重启与备份迁移已验收；独立用户交付验收仍待完成。
 
-当前开发主线是固定三文件 Go 任务的单 Agent 交付。阶段 0 已完成冻结 ARM64 SDK 的采用复评。工作台正式会话已接入固定响应任务的确认、启动、详情和取消，执行默认关闭。交付审阅接口和 Web 页面按阶段 1 推进。[受控软件开发团队](docs/features/workflow/controlled-software-development-team-v1.md) · [接下来事项](docs/radishmind-current-focus.md#next-actions)
+[受控开发](docs/features/workflow/controlled-software-development-team-v1.md)已用固定响应完成三文件 Go 单 Agent 任务的技术验收，覆盖发起、取消、审阅、显式保存、导出与冷恢复。执行默认关闭。真实模型效果仍待验证，固定团队尚未启动。
 
 ## 仓库约定
 

@@ -1,12 +1,12 @@
 # RadishMind 文档入口
 
-更新时间：2026-10-31
+2026-12-13 更新
 
 ## 阅读原则
 
 `docs/` 是 RadishMind 的正式文档源。入口负责定位和路由，功能 / 平台专题负责当前事实与长期边界，任务卡负责实施批次，周志与运行记录负责历史证据。
 
-当前成熟度为**内部开发者预览**。整体目标见产品范围与路线图，能力归属见[功能设计入口](features/README.md)，当前顺位与停止线只以[当前推进焦点](radishmind-current-focus.md)为准。专题登记、技术验收与产品 / 生产交付分别判断。
+项目已进入长期观察与维护，成熟度保持**内部开发者预览**。整体目标见产品范围与路线图，能力归属见[功能设计入口](features/README.md)，维护范围与恢复条件以[当前推进焦点](radishmind-current-focus.md)为准。专题登记、技术验收与产品 / 生产交付分别判断。
 
 [本机持久工作台](features/user-workspace/local-persistent-workbench-delivery-v1.md)承载交付基座，[受控软件开发团队](features/workflow/controlled-software-development-team-v1.md)承载新功能；各自任务、阶段条件和证据沿原专题维护，本入口不复制进度。
 
