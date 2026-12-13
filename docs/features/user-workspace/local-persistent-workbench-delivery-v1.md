@@ -1,6 +1,6 @@
 # 本机持久工作台交付 v1
 
-更新时间：2026-12-08
+更新时间 2026-12-13
 
 状态：统一运行档、命令、Web 接线、Docker 资产及冷备份恢复已实现；2026-10-31 已完成 macOS 宿主机 Chrome 的首次使用、Prompt / Workflow、显式保存、冷重启和新目录恢复验收，并修复实际阻塞。`linux/arm64` Docker 构建 / 运行、挂载限制、冷重启及容器与宿主机备份迁移也已完成技术验收；`linux/amd64` 工作台已在 OrbStack 仿真环境通过固定响应 HTTP、容器冷重启和新目录恢复验收。Windows 11 ARM64 PowerShell 已通过固定响应 HTTP、冷重启和新目录恢复验收。原生 Linux x86-64 宿主与独立用户试用仍待验收，真实模型窗口继续暂停。[AMD64 验收证据](../../devlogs/2026-W49.md#2026-12-01-linuxamd64-工作台技术验收) · [Windows ARM64 验收证据](../../devlogs/2026-W50.md#windows-arm64-acceptance)
 
@@ -279,6 +279,14 @@
 在 Windows 11 ARM64 虚拟机经 PowerShell 7 验证构建、空库初始化、正式 Web 静态分发、Prompt / Workflow 固定响应与显式保存、运行中拒绝备份、冷重启和新目录恢复。修正了 SQLite 将 Windows 盘符当作 URI authority 的问题。两条会话与两份结果均按原标识重读，固定响应调用数保持 2。Windows 浏览器交互另待验收。[完整验收记录](../../devlogs/2026-W50.md#windows-arm64-acceptance)
 
 同日后续在 macOS 隔离目录验证了含 `file:` 前缀的相对备份路径、恢复复验中断与另选新目录重试，以及正式 CLI 的正常恢复和记录重读。[本机恢复复核](../../devlogs/2026-W50.md#2026-12-08-本机工作台复验通过后发布恢复库)
+
+<a id="saved-task-cold-restore"></a>
+
+## 单 Agent 已保存交付包冷恢复（2026-12-13）
+
+macOS 隔离工作台已验证一份固定响应合成交付包从显式保存到新目录恢复的全过程。停服后用正式 CLI 备份并恢复，重新登录后可按原标识读取交付包、回执和事件。导出 JSON 通过 `ParseExport` 校验，保存记录保持不变，测试记录仍指向同一候选。
+
+恢复后可直接审阅已保存的包，历史任务没有重放。需要执行新任务时须重新指定本机执行配置。本次使用进程内 HTTP 测试和合成测试记录，实际容器执行沿用原验收证据。[冷恢复记录](../../devlogs/2026-W50.md#single-agent-cold-restore) · [运行指南](../../platform/local-persistent-workbench-operations-v1.md#冷备份升级和恢复)
 
 ## 验收场景
 

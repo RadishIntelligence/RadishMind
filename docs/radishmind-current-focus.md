@@ -1,6 +1,6 @@
 # RadishMind 当前推进焦点
 
-规划复核日期 2026-12-12。下一次本机验证限于一个单 Agent 交付包的冷恢复。
+规划复核日期 2026-12-13。单 Agent 交付包冷恢复已通过，下一步等待真实模型窗口获准。
 
 ## 文档职责
 
@@ -32,13 +32,15 @@
 
 <a id="接下来事项2026-12-08"></a>
 
-## 接下来事项（2026-12-12）
+<a id="接下来事项2026-12-12"></a>
 
-**下一次本机验证建议。** 在 macOS 隔离目录复用既有固定响应联调夹具，用一个代表任务串起「显式保存交付包 → 停服冷备份 → 恢复至新目录 → 按原标识重读和导出」。核对恢复前后的包标识和包摘要，确认测试记录仍指向同一候选摘要，并用既有 `ParseExport` 验证 JSON。确认重读沿用原记录，执行配置需在恢复后显式选定。只验一个任务、一份备份和一个新目录。通过后记录结果并结束本批。若失败，仅修复可复现的断点，再按原路径复验。需要服务或容器运行窗口时按既有规则确认。[工作台冷恢复](platform/local-persistent-workbench-operations-v1.md#冷备份升级和恢复) · [单 Agent 公开交付合同](contracts/development-task-delivery-v1.md)
+## 接下来事项（2026-12-13）
+
+**受控开发等待真实模型窗口。** 当前开发任务使用 `fixedTaskBackend`。窗口获准前暂缓组建固定团队和新建评测设施，仅按需处理实际故障。获准后先确定任务、数据及费用和时间上限，再用可信宿主的 `ConnectDevelopmentNativeHTTP` 核对一个精确提供方和模型的非流式工具往返、实报用量与派发前完整输入上界。资格通过后确认真实任务接线，沿用三文件 Go 合成任务，独立核对实际候选与测试，记录误报完成、干预、返工、失败、耗时和费用。单题仅供初筛。依据有限样本决定继续投入团队、先修正单 Agent 或暂缓。平台通用诊断任务按[真实任务与模型效果](radishmind-roadmap.md#第二阶段真实任务与模型效果)单独判断。[价值复核点](features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review)
+
+**单 Agent 交付包冷恢复已通过。** macOS 工作台将一份显式保存的合成交付包恢复到新目录，按原标识重读和导出均与原记录一致。历史任务未重放，执行配置仍需显式指定。本批结束。[验收记录](devlogs/2026-W50.md#single-agent-cold-restore)
 
 **所有者选定的 Gateway 历史请求只读轨迹首批已交付。** 在原请求详情按顺序查看当次路由计划、主备尝试、回退依据与请求结果，明确旧记录和派发证据缺口。进一步扩展按实际审查需要确认。[历史轨迹首批](features/gateway/gateway-routing-decision-explanation-attempt-trace-v1.md#historical-request-trace)
-
-**受控开发在恢复演练后等待真实模型窗口。** 当前开发任务使用 `fixedTaskBackend`。在此之前暂缓组建固定团队和新建评测设施，仅按需处理实际故障。获准后先确定任务、数据及费用和时间上限，再用可信宿主的 `ConnectDevelopmentNativeHTTP` 核对一个精确提供方和模型的非流式工具往返、实报用量与派发前完整输入上界。资格通过后确认真实任务接线，沿用三文件 Go 合成任务，独立核对实际候选与测试，记录误报完成、干预、返工、失败、耗时和费用。单题仅供初筛。依据有限样本决定继续投入团队、先修正单 Agent 或暂缓。平台通用诊断任务按[真实任务与模型效果](radishmind-roadmap.md#第二阶段真实任务与模型效果)单独判断。[价值复核点](features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md#single-agent-value-review)
 
 本机 macOS 上优先处理影响工作台和单 Agent 交付的具体问题，受限执行所需的 Docker 容器按任务使用。功能完善、准备正式发布并转入长期维护时，再集中开展 Linux / Windows 宿主兼容。届时在原生 Linux x86-64 宿主沿 `./start.sh workbench` 验证构建、初始化、Prompt / Workflow 固定响应与显式保存、运行中拒绝备份、停服、冷重启和新目录恢复。[工作台运行指南](platform/local-persistent-workbench-operations-v1.md#宿主机准备与启动)
 
@@ -62,9 +64,9 @@ Windows 11 ARM64 的 `pwsh ./start.ps1 workbench` 已验证同一技术链和正
 
 | 顺位 | 目标 | 完成或进入条件 |
 | --- | --- | --- |
-| 下一次本机验证建议 | 单 Agent 已保存交付包冷恢复 | 同一份合成交付包经新目录恢复后精确重读，核对候选、测试证据和导出 |
-| 已交付 | Gateway 历史请求只读轨迹首批 | 现有详情可逐步查看已记录的 v3 计划、尝试、回退依据和结果 |
 | 下一受控开发阶段，待模型窗口 | 真实单 Agent 价值复核 | 恢复获准模型窗口，核对精确模型资格和完整输入上界，再记录有限任务的质量、干预、失败与成本 |
+| 已完成技术验收 | 单 Agent 已保存交付包冷恢复 | macOS 固定响应夹具已验证原保存记录、候选与测试摘要、导出及无重放 |
+| 已交付 | Gateway 历史请求只读轨迹首批 | 现有详情可逐步查看已记录的 v3 计划、尝试、回退依据和结果 |
 | 发布准备期兼容性验收 | 原生 Linux x86-64 本机工作台 | 进入发布准备期后在目标宿主上，验证固定响应运行、显式保存、冷重启与新目录恢复 |
 | 已完成技术验收 | Windows 11 ARM64 PowerShell 本机工作台 | 固定响应、显式保存、并发备份拒绝、冷重启与新目录恢复已验证 |
 | 交付待办，暂缓 | 本机持久工作台独立使用 | 后续按指南验证独立用户首次与持续使用 |

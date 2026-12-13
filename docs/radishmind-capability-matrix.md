@@ -1,6 +1,6 @@
 # RadishMind 能力矩阵
 
-更新时间：2026-12-08
+更新时间 2026-12-13
 
 ## 读取口径
 
@@ -12,7 +12,7 @@
 
 | 能力 | 开发测试态实现与证据 | 仍未成立或未完成 | 权威专题 |
 | --- | --- | --- | --- |
-| 本机持久工作台 | 已实现统一运行档、同源 Web、显式初始化、冷备份、升级和新目录恢复。macOS 宿主机 Chrome、`linux/arm64` 容器、OrbStack 仿真的 `linux/amd64` 容器和 Windows 11 ARM64 PowerShell 各有固定响应技术证据。macOS 后续以 Go 测试及正式 CLI 复核备份路径和恢复中断 | 原生 Linux x86-64 宿主、Windows 浏览器交互、独立用户持续使用与真实模型效果尚未验收 | [交付专题](features/user-workspace/local-persistent-workbench-delivery-v1.md) |
+| 本机持久工作台 | 已实现统一运行档、同源 Web、显式初始化、冷备份、升级和新目录恢复。macOS 宿主机 Chrome、`linux/arm64` 容器、OrbStack 仿真的 `linux/amd64` 容器和 Windows 11 ARM64 PowerShell 各有固定响应技术证据。macOS 另用 Go 测试及正式 CLI 验证了备份路径、恢复中断和[单 Agent 合成交付包冷恢复](features/user-workspace/local-persistent-workbench-delivery-v1.md#saved-task-cold-restore) | 原生 Linux x86-64 宿主、Windows 浏览器交互、独立用户持续使用与真实模型效果尚未验收 | [交付专题](features/user-workspace/local-persistent-workbench-delivery-v1.md) |
 | 多 Agent 受控软件开发团队 | 阶段 0 已采用冻结 ARM64 SDK。阶段 1 正式 Web 已在 `linux/arm64` 工作台用固定响应与真实 Docker 验收，覆盖取消与资源回收、显式保存、导出及冷重启重读。macOS 离线浏览器后续用合成数据复核完整差异、事件续读、交付包分页、回执与导出；执行默认关闭 | 真实厂商资格、模型效果、通用仓库和固定团队仍待验证或实施 | [公开交付合同](contracts/development-task-delivery-v1.md) · [工作区界面](features/workflow/controlled-software-development-team/collaboration-workspace-ui-v1.md) |
 | Workflow 草案与定义 | v1 / v2 网页创建、有序合同编辑、保存 / 历史恢复、Definition 派生与两版运行审查；晋级选择隔离、冲突重读及 Case / Suite 交接已通过双语隔离验收 | 新增局部设计未登记项目所有者视觉批准；独立用户使用和真实模型质量未验收。任意节点执行、通用 replay、自动 release 与业务写回仍关闭 | [Workflow](features/workflow/README.md) |
 | 应用工作区 | 配置、Prompt / Agent 档案、Prompt 结构化输出契约网页编辑与审查、调用 / Session 结构化变量输入与四项失败恢复修复（双语隔离验收通过）、受控会话、结果保存 / 资产库、精确运行交接与浏览器链 | 通用 transcript、公开分享、永久 purge、自治 agent loop | [User Workspace](features/user-workspace/README.md) |
