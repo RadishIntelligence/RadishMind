@@ -418,7 +418,7 @@ def check_content_baseline() -> None:
             raise SystemExit(f"README.md is missing governance entry: {expected_link}")
 
     security_content = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    private_reporting_url = "https://github.com/laugh0608/RadishMind/security/advisories/new"
+    private_reporting_url = "https://github.com/RadishIntelligence/RadishMind/security/advisories/new"
     if "本仓库已启用" not in security_content or private_reporting_url not in security_content:
         raise SystemExit("SECURITY.md does not expose the enabled private vulnerability reporting entry")
 
