@@ -1,8 +1,10 @@
 # RadishMind 系统架构
 
-更新时间：2026-11-05
+更新时间：2026-12-08
 
 ## 架构职责
+
+按模块浏览归属、上下游、交付阶段与验收依据，见[交互式架构与进度图](architecture/architecture-map.html)。
 
 本文描述当前进程、模块、请求流与数据归属，并区分实现事实、逻辑职责和后续收敛方向。能力成熟度见[能力矩阵](radishmind-capability-matrix.md)，执行顺位见[当前推进焦点](radishmind-current-focus.md)，功能细节见[功能设计入口](features/README.md)。
 
@@ -10,9 +12,9 @@ RadishMind 是 AI 工具、工作流、模型网关和 Copilot 集成平台，�
 
 ## 本机交付目标与架构约束
 
-[本机持久工作台交付](features/user-workspace/local-persistent-workbench-delivery-v1.md)已按确认范围实现统一配置、Web 接线和数据生命周期；宿主机浏览器与 `linux/arm64` 容器技术验收已完成，独立用户与真实模型效果仍待验证。它组合正式 Web、Go Platform、Python Runtime、本地 Session 和共享 SQLite；不增加语言栈、数据库抽象或账户真相源，不移除既有 PostgreSQL 开发测试能力。
+[本机持久工作台交付](features/user-workspace/local-persistent-workbench-delivery-v1.md)已按确认范围实现统一配置、Web 接线和数据生命周期。macOS 宿主机浏览器、`linux/arm64` 容器、OrbStack 仿真的 `linux/amd64` 容器和 Windows 11 ARM64 PowerShell 均已有固定响应技术证据。原生 Linux x86-64 宿主和 Windows 浏览器交互安排在发布准备期验收，独立用户试用和真实模型效果验证暂缓。工作台组合正式 Web、Go Platform、Python Runtime、本地 Session 和共享 SQLite，既有 PostgreSQL 开发测试能力继续可用。
 
-由现有 Go 服务提供正式 Web 静态资源、严格的公开运行时配置和既有 API，形成单一浏览器来源；Python 仍为受控工作进程。宿主机与一个工作台容器共用运行档，默认只公开回环地址 `4100`，不增加 Node、反向代理、Auth 或数据库服务。首次初始化、日常启动、显式升级及冷备份恢复分开，复用已有 SQLite 迁移和身份 bootstrap，不复制领域实现。实现落点为 `internal/workbench`、平台 `workbench` 子命令及 Web `src/runtime/workbenchConfiguration.ts`；SQLite 迁移集合统一由 `migrations/sqlite` 导出，领域 SQL 不变。运行步骤见[工作台指南](platform/local-persistent-workbench-operations-v1.md)。Session / Run / Result Artifact 保持各自数据职责，重启读取不自动恢复执行或重放；开发身份头不用于共享网络认证。本机交付不授予生产能力，也不以全量拆包或通用协议重写为前提。现有实现映射与请求边界如下。
+由现有 Go 服务提供正式 Web 静态资源、严格的公开运行时配置和既有 API，形成单一浏览器来源；Python 仍为受控工作进程。宿主机与一个工作台容器共用运行档，默认只公开回环地址 `4100`，不增加 Node、反向代理、Auth 或数据库服务。首次初始化、日常启动、显式升级及冷备份恢复分开，复用已有 SQLite 迁移和身份 bootstrap，不复制领域实现。实现落点为 `internal/workbench`、平台 `workbench` 子命令及 Web `src/runtime/workbenchConfiguration.ts`；SQLite 迁移集合统一由 `migrations/sqlite` 导出，领域 SQL 不变。恢复副本在目标目录锁内完成文件校验和数据库复验后，才发布到工作台读取的路径。Session / Run / Result Artifact 保持各自数据职责，重启读取不自动恢复执行或重放；开发身份头不用于共享网络认证。本机交付不授予生产能力，也不以全量拆包或通用协议重写为前提。[工作台指南](platform/local-persistent-workbench-operations-v1.md)
 
 ## 当前进程与代码映射
 
@@ -21,7 +23,7 @@ RadishMind 是 AI 工具、工作流、模型网关和 Copilot 集成平台，�
 | 产品 Web | `apps/radishmind-web/` | React + Vite + TypeScript；应用、Workflow、Gateway 和管理端用户流程 |
 | 本地运维 Console | `apps/radishmind-console/` | 平台发现、诊断与只读证据；不代替正式产品 Web |
 | Go 平台服务 | `services/platform/` | HTTP、身份与权限、领域编排、持久化、配额、路由、运行与审计 |
-| 工作区策略 | `services/platform/internal/workspacepolicy/` | 标准库依赖的权限目录、四个内建角色、固定 digest 与独立策略测试；由 HTTP、身份服务和既有仓储直接消费 |
+| 工作区策略 | `services/platform/internal/workspacepolicy/` | 标准库依赖的权限目录、版本化内建角色、固定摘要与独立策略测试，v3 含 `workspace_developer`。由 HTTP、身份服务和既有仓储直接消费 |
 | 桥接层 | `services/platform/internal/bridge/` | 默认四个受控 Python 标准输入输出工作进程；健康握手、有界排队、取消、超时、崩溃重建、优雅关闭和请求隔离 |
 | Python 网关与运行时 | `services/gateway/`、`services/runtime/` | 规范请求分发、提供方适配、模型推理、规则与响应构建；`process_per_request` 保留显式回滚 |
 | 契约 | `contracts/`、`contracts/typescript/` | 规范 schema、产品资源协议和跨语言消费合同 |
@@ -58,6 +60,7 @@ Web / SDK / 上层项目
 - 北向已有 `/v1/chat/completions`、`/v1/responses`、`/v1/messages`、`/v1/models` 兼容接口；内部 Copilot 链使用 `CopilotRequest / CopilotResponse / CopilotGatewayEnvelope`。产品管理资源有各自规范契约，不强行归一为模型请求。
 - Go 负责请求准入与领域执行边界，Python 负责模型和 AI 生态适配。一次运行可能产生多个明确的提供方调用尝试；作用域、权限与配额不能由模型输出决定。
 - 默认重试与回退继续关闭或由调用方管理；已实现的开发测试态回退仅在独立门禁、允许的 API 密钥非流式请求、冻结路由和符合回退条件的类型化失败同时成立时执行。流式请求、非 API 密钥请求与生产态不自动继承此能力。
+- Web 的 Gateway 历史轨迹只读取当前请求详情中的已保存路由计划、尝试和结果。步进在当前页面内完成，保留历史版本与派发证据缺口。[历史轨迹首批](features/gateway/gateway-routing-decision-explanation-attempt-trace-v1.md#historical-request-trace)
 - 所有高风险交接重读精确资源与当前权限，跨负责模块仅传稳定引用；客户端快照、旧资格或准入状态投影不能代替执行授权。
 - API key、token、DSN 和 Provider 原始错误不进入 argv、公开日志或响应；错误保持稳定分类与脱敏上下文。取消、超时、关闭与持久化失败不伪造成功或回退样例。
 
@@ -86,15 +89,17 @@ Prompt / Agent Runtime Assignment、Session / Turn、Run 投影、Action Safety 
 
 应用定时评测运行器仅在明确开发测试门禁下启动；区分系统执行主体与受委托用户，每次调度触发时重新验证权限和配置，使用确定性 Campaign / Run 交接。关闭时先取消并等待任务结束，再释放桥接层与存储；不等于生产工作进程或通用调度器。
 
-## 拟新增的受控开发团队边界
+## 受控软件开发与团队边界
 
-[多 Agent 协同与受控软件开发团队](features/workflow/controlled-software-development-team-v1.md)已进入阶段 0，单尝试控制基座已实现，完整团队尚未启用。Go 继续拥有团队 / 任务 / 尝试权威状态及授权、预算、取消和证据判定；Python 编码 SDK 只执行一次角色任务，OpenHands 为首选候选。长任务使用独立生命周期，不长期占用已有短请求桥接池，不新建第二套通用工作流与恢复权威。
+[多 Agent 协同与受控软件开发团队](features/workflow/controlled-software-development-team-v1.md)已完成阶段 0 选型与阶段 1 正式 Web 单 Agent 的固定响应技术验收，完整团队仍在规划中。Go 管理任务 / 尝试的权威状态及授权、预算、取消与证据判定，Python 环境内已验的冻结 OpenHands SDK 负责一次受限编码尝试。长任务使用独立生命周期，不长期占用已有短请求桥接池，不新建第二套通用工作流与恢复权威。
 
 固定 Go 探针已采用可信执行控制层与独立代码容器分离：SDK 经受限 Gateway 通道访问模型，经授权工具入口操作隔离副本；代码进程不继承平台 / 提供方密钥，不挂载平台数据库、用户原工作树或 Docker socket。工作台容器验收不替代这一新增边界，具体方案见[隔离执行子专题](features/workflow/controlled-software-development-team/isolated-code-execution-and-delivery-v1.md)。
 
-拟新增团队版本、运行、任务 / 尝试、脱敏事件与开发产物引用，由明确领域负责模块维护；账户、Gateway 与现有结果负责模块不复制。开发包已由独立 `developmentartifact` 负责，使用共享 SQLite 的独立 `development_artifacts` 组件；显式保存、不可变包、配额与精确导出遵守[产物合同](contracts/development-artifact-v1.md)，不写入旧 Session 或文本结果字段。团队事件正文仍须按后续合同处理。阶段 1 单 Agent 的独立权限、原子启动和资源核对已形成[公开交付设计](contracts/development-task-delivery-v1.md)，尚未实现公开路由 / 协调器；当前管理员签发方式不自动成为正式执行权限。重启默认只读回记录，不自动重放代码 / 工具命令。
+阶段 1 的 Go 任务协调器在共享 SQLite 中使用独立迁移，在同一事务持久化确认消费、唯一尝试、执行槽和回执。正式会话按当前授权和应用所有者修订计划、读取回执与历史，按尝试读取有序事件。可信 Go 宿主在启动提交后一次性交付工作进程凭据。工作台持锁启动时按原实例和资源账册核对旧执行槽，重启后按原标识读取记录。每个新任务仍须单独确认计划才可执行。[公开交付合同](contracts/development-task-delivery-v1.md)
 
-现有 Agent Profile 固定 `allow_tool_calls=false`，建议调用限时 30 秒，northbound 桥接亦禁止工具调用；这些当前边界不变。专属编码工具往返、任务级委托和单尝试状态 / 事件已取得固定响应证据；正式公开任务接口与运行协调留待阶段 1，通用仓库和团队并发不由探针结果推定通过。现有 API 语义、工作进程与默认运行配置保持；新增 `internal/developmentprobe` 及 `cmd/radishmind-development-probe` 仅消费独立探针 schema，校验计划、准备合成副本和检查候选身份，不持有平台凭据、不发起模型或执行命令。
+代码资源核对结束后，工作台可从原尝试读取临时候选。用户核对摘要后显式保存，开发包与幂等回执在同一事务提交。`developmentartifact` 负责共享 SQLite 中独立的 `development_artifacts` 组件，承接不可变包、配额、精确历史读取与导出。旧 Session 和文本结果字段仍按各自合同存储。正式 Web 已在 `linux/arm64` 用冻结 SDK 和实际代码容器跑通固定响应的确认、取消、审阅、保存、导出及冷重启重读。团队版本、运行与跨成员事件属于后续阶段。[产物合同](contracts/development-artifact-v1.md) · [阶段 1 验收](devlogs/2026-W49.md#2026-12-01-正式工作台固定响应与隔离运行验收)
+
+现有 Agent Profile 固定 `allow_tool_calls=false`，建议调用限时 30 秒，northbound 桥接亦禁止工具调用。工作台的固定 Go 任务使用独立的受限执行档案与生命周期。离线 `internal/developmentprobe` 和 `cmd/radishmind-development-probe` 只消费探针 schema，校验计划、准备合成副本和检查候选身份。通用仓库与团队并发仍属后续范围。
 
 `internal/developmentcontrol` 承接单尝试合同、SDK 参数转换、预算 / 取消规则、共享 SQLite 的独立 `development_attempts` 组件、提议 / 事件事务及严格原生 HTTP 消费；`internal/strictjson` 由两者复用。`httpapi` 通过显式 Go 接口连接现有身份、应用 AuthorityDigest、精确模型目录与定价，签发须验证本地 Session、当前管理员资格和逐任务计划确认；专属监听器只在明确调用时绑定回环临时端口。没有默认配置开关或公开管理路由。`ConnectDevelopmentNativeHTTP` 已实现单一非流式 `openai-compatible` HTTP 接线，复用 Go 配置 / 凭据来源并重查当前目录；固定上游工具往返已验证，真实厂商资格和完整输入计量仍未验收。它不改变旧建议型 Gateway 的工具关闭语义。工具只入队，文件 / 命令只在显式接线的固定 Go 探针沙箱中执行；新组件仅 SQLite，不继承其它负责模块的双数据库声明。
 

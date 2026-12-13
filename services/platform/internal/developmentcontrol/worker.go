@@ -35,6 +35,9 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 	if len(launch.InitialMessages) != 2 || launch.InitialMessages[0].Role != "system" || launch.InitialMessages[1].Role != "user" || checkContext(record, launch.InitialMessages) != nil {
 		return result, ErrContext
 	}
+	if issued.Delegation.Scope.TaskID != issued.Delegation.Scope.AttemptID && launch.Sandbox == nil {
+		return result, ErrWorker
+	}
 	if launch.Sandbox != nil {
 		if handler != nil || launch.Sandbox.Binding() != SandboxBindingFor(issued.Delegation) {
 			return result, ErrWorker
@@ -133,7 +136,16 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 	if workerCtx.Err() != nil {
 		return result, ErrWorker
 	}
+	tracker := r.taskWorker(attempt)
+	if tracker != nil {
+		if err = tracker.observe(workerCtx, "sdk_worker", "pending", 0); err != nil {
+			return result, err
+		}
+	}
 	if err = command.Start(); err != nil {
+		if tracker != nil {
+			return result, errors.Join(ErrWorker, tracker.recordSDKExit(true))
+		}
 		return result, ErrWorker
 	}
 	// Signal/kill and reap run independently of a blocked SDK or tool wait.
@@ -148,6 +160,7 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 		processDone <- proof
 	}()
 	finishedProcess := false
+	sdkExitRecorded := false
 	defer func() {
 		failed := workerCtx.Err() == nil
 		r.mu.Lock()
@@ -173,6 +186,9 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 			result.GroupEmpty = proof.GroupEmpty
 		}
 		r.cancelActive(attempt)
+		if tracker != nil && !sdkExitRecorded {
+			returned = errors.Join(returned, tracker.recordSDKExit(result.ProcessExited && result.GroupEmpty))
+		}
 		if launch.Sandbox != nil {
 			if !sandboxHandled {
 				cleanup, stop := context.WithTimeout(context.Background(), 10*time.Second)
@@ -185,7 +201,7 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 					returned = errors.Join(returned, ErrWorker)
 				}
 			}
-			if returned != nil {
+			if returned != nil && tracker == nil {
 				returned = errors.Join(returned, r.recordSandboxTermination(identity, attempt, result, sandboxEmpty))
 			}
 		}
@@ -202,6 +218,11 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 			returned = errors.Join(returned, ErrWorker, err)
 		}
 	}()
+	if tracker != nil {
+		if err = tracker.observe(workerCtx, "sdk_worker", "active", command.Process.Pid); err != nil {
+			return result, err
+		}
+	}
 	if _, err = r.workerEvent(workerCtx, identity, attempt, "worker_started", ""); err != nil {
 		return result, err
 	}
@@ -303,6 +324,12 @@ func (r *Runtime) RunWorker(ctx context.Context, identity Identity, issued Issue
 	if !result.ProcessExited || !result.GroupEmpty {
 		return result, ErrWorker
 	}
+	if tracker != nil {
+		if err := tracker.recordSDKExit(true); err != nil {
+			return result, err
+		}
+		sdkExitRecorded = true
+	}
 	if launch.Sandbox != nil {
 		cleanup, cancelCleanup := context.WithTimeout(context.Background(), 10*time.Second)
 		empty, cleanupErr := launch.Sandbox.Close(cleanup)
@@ -339,7 +366,7 @@ func (r *Runtime) workerTool(ctx context.Context, identity Identity, call ToolCa
 	if handler == nil {
 		return ErrUnavailable
 	}
-	if _, err = r.DispatchTool(ctx, identity, call.AttemptID, call.RequestID); err != nil {
+	if _, err = r.dispatchTool(ctx, identity, call.AttemptID, call.RequestID, &call); err != nil {
 		return err
 	}
 	observation, err := handler(ctx, call)
@@ -348,6 +375,15 @@ func (r *Runtime) workerTool(ctx context.Context, identity Identity, call ToolCa
 	}
 	finish, stop := context.WithTimeout(context.Background(), 5*time.Second)
 	defer stop()
+	if tracker := r.taskWorker(call.AttemptID); tracker != nil {
+		var observed struct {
+			Candidate string `json:"candidate_digest"`
+		}
+		if json.Unmarshal([]byte(observation), &observed) != nil || !digestPattern.MatchString(observed.Candidate) {
+			return errors.Join(ErrWorker, r.unknownWorkerTool(identity, call))
+		}
+		tracker.candidate = observed.Candidate
+	}
 	if _, err = r.CompleteTool(finish, identity, call.AttemptID, call.RequestID, observation); err != nil {
 		return errors.Join(err, r.unknownWorkerTool(identity, call))
 	}

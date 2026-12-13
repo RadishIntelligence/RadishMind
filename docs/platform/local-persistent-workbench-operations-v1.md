@@ -1,8 +1,8 @@
 # 本机持久工作台运行指南 v1
 
-更新时间：2026-10-31
+更新时间：2026-12-08
 
-状态：命令、配置、Web 接线和运维实现已完成；2026-10-31 宿主机 Chrome 的首次使用、Prompt / Workflow、显式保存、冷重启与新目录恢复已完成固定响应验收，证据见 [W44 周志](../devlogs/2026-W44.md#2026-10-31-宿主机工作台验收与修复)。另行授权的 `linux/arm64` Docker 构建 / 运行、挂载限制、重启及容器与宿主机备份迁移也已通过技术验收，见 [Docker 验收记录](../devlogs/2026-W44.md#2026-10-31-docker-工作台交付验收)。`linux/amd64`、Windows PowerShell 和独立用户试用尚未验收；真实模型窗口继续暂停。
+状态：命令、配置、Web 接线和运维实现已完成；2026-10-31 宿主机 Chrome 的首次使用、Prompt / Workflow、显式保存、冷重启与新目录恢复已完成固定响应验收，证据见 [W44 周志](../devlogs/2026-W44.md#2026-10-31-宿主机工作台验收与修复)。另行授权的 `linux/arm64` Docker 构建 / 运行、挂载限制、重启及容器与宿主机备份迁移也已通过技术验收，见 [Docker 验收记录](../devlogs/2026-W44.md#2026-10-31-docker-工作台交付验收)。已在 OrbStack 仿真环境补齐 `linux/amd64` 固定响应技术证据。Windows 11 ARM64 PowerShell 已完成固定响应 HTTP、冷重启与新目录恢复技术验收。原生 Linux x86-64 宿主和独立用户试用仍待验收，真实模型窗口继续暂停。[AMD64 验收](../devlogs/2026-W49.md#2026-12-01-linuxamd64-工作台技术验收) · [Windows ARM64 验收](../devlogs/2026-W50.md#windows-arm64-acceptance)
 
 范围与停止线见[交付专题](../features/user-workspace/local-persistent-workbench-delivery-v1.md)。工作台只面向回环地址上的内部开发者预览，使用既有本地 Session 和 SQLite。Prompt 与基本 Workflow 共用同一配置；旧开发入口、PostgreSQL 和生产门禁保持各自边界。
 
@@ -21,7 +21,7 @@ cp deploy/workbench-native.example.json var/workbench/platform.json
 
 `build` 记录当前 Git 提交（未提交修改附加 `-dirty`），构建正式 Web 和 `tmp/workbench-bin/radishmind-platform`，Go 使用 `GOPROXY=off`、`GOTOOLCHAIN=local`，不会自动下载依赖。Web 产物含工作台标记；普通开发构建不能直接交给工作台服务。`check` 检查配置、Web 产物、Python 版本 / `jsonschema` 与桥接脚本，不创建数据、不打开数据库、不启动工作进程、不调用模型。检查成功不能证明数据库或提供方可用。更新构建前先停工作台，构建后完整刷新浏览器；运行中替换 `dist` 会使旧页面继续请求已移除的哈希分块。
 
-样例的 Python 路径为相对配置目录的 `../../.venv/bin/python`。Windows 将其改为 `../../.venv/Scripts/python.exe`，入口改用 `pwsh ./start.ps1 workbench <动作> ...`；其余 Go 参数相同。PowerShell 包装脚本与 Windows 交叉编译是不同验证，当前未执行 PowerShell 运行验收。
+样例的 Python 路径为相对配置目录的 `../../.venv/bin/python`。Windows 将其改为 `../../.venv/Scripts/python.exe`，入口改用 `pwsh ./start.ps1 workbench <动作> ...`；其余 Go 参数相同。已在 Windows 11 ARM64 使用 PowerShell 7 实际验证此入口。[Windows ARM64 验收](../devlogs/2026-W50.md#windows-arm64-acceptance)
 
 `init` 只接受不存在的数据库，复用全部现有迁移，不创建用户、权限或演示应用。`serve` 在前台运行；默认打开 `http://127.0.0.1:4100`。Ctrl+C 停止 HTTP 和 Python 工作进程，等待命令退出后再操作数据。再次使用只执行 `serve`，不要重复 `init`。服务拒绝缺库、待迁移、未知 / 被修改的迁移记录及错误 Web 构建。
 
@@ -69,6 +69,24 @@ cp deploy/workbench-native.example.json var/workbench/platform.json
 
 显式远端接入将 `provider` 设为 `openai-compatible`，填写 `model`、`base_url` 和 `api_key_file`。JSON 不允许 `api_key`，Web 公开配置也不包含凭据、文件路径或提供方 URL。凭据文件由用户单独准备，限制读取权限；容器使用 `/run/secrets/radishmind/provider-key`。启动才读取值，轮换后重启生效。工作台 Python 不读取仓库 `.env`，并隔离继承的模型环境配置；不会自动探测、换模型、下载权重或回退到 mock。
 
+## 单 Agent 固定响应执行配置
+
+普通工作台可创建计划和读取历史。只有预先准备好的冻结 `linux/arm64` 控制器才启用执行。在原有 `workbench` 对象内加入下列字段。示例假定 SQLite 位于 `/private-data/radishmind.db`。
+
+```json
+"development_tasks": {
+  "launcher_path": "/private-data/bin/workbench_launcher.py",
+  "docker_path": "/opt/docker",
+  "inputs_directory": "/private-data/fixed-inputs"
+}
+```
+
+- 控制器使用档案中冻结的 SDK 镜像、只读根文件系统、独立 PID 命名空间、`network=none` 和 `no-new-privileges`。采用已验收的控制器限额（至多 1 GiB 内存、2 CPU、128 个进程），为 `/tmp` 和 `/control` 单独挂载 tmpfs。其 HTTP 地址只在控制器回环命名空间内可达。工作台与 SDK 私有通道分开监听。
+- 将仓库的 [workbench_launcher.py](../../services/runtime/development_sdk/workbench_launcher.py) 作为可执行文件提供，将冻结的 [worker.py](../../services/runtime/development_sdk/worker.py) 只读提供在 `/opt/sdk-worker/worker.py`。启动器和 Docker CLI 所在路径由控制器 root 持有。SDK 以 UID/GID 65532 运行。
+- 私有数据目录归 root 所有，权限为 `0700`，宿主和控制器使用同一绝对路径绑定。配置和凭据只允许控制器读取。输入目录包含冻结的 `code-runner`、`list-filter-plan.json` 与三文件 `list-filter/`。控制器的 Docker CLI 使用 `DOCKER_HOST=unix:///control/docker.sock`；代码镜像须已在该实例内。启动器逐项检查身份、挂载及 SDK 对私有目录和套接字的访问限制。
+- 准备确认和首次启动会重新检查环境。配置缺失或校验失败时，任务详情返回 `execution_disabled`。恢复备份的工作台须重新指定本机执行配置。已有数据库按下节流程显式升级。
+- 固定响应档已在 `linux/arm64` 的 Docker 管理私有卷与冻结控制器中完成 Chrome 验收。测试只监听容器回环，通过受控转发操作页面。权限、接口与返回字段见[公开交付合同](../contracts/development-task-delivery-v1.md)，运行证据见[周志](../devlogs/2026-W49.md#2026-12-01-正式工作台固定响应与隔离运行验收)。
+
 ## 冷备份、升级和恢复
 
 先停止服务并等待退出。OS 文件锁覆盖服务、初始化、身份初始化、备份、升级和恢复，不依赖容器 PID；锁文件 `.workbench.lock` 保留在数据目录，进程退出后由 OS 释放锁，不要删除锁文件来强行绕过占用。旧开发入口拒绝打开带工作台标记的数据目录；工作台也拒绝接管无标记的旧库目录。只有显式 `init` 新库或 `restore` 新目录可以建立标记，不能给活动旧库手工补标记来绕过检查。
@@ -82,13 +100,15 @@ cp deploy/workbench-native.example.json var/workbench/platform.json
   --output var/workbench-restored-001
 ```
 
-备份与恢复目标必须不存在，父目录须先准备。备份用 SQLite `VACUUM INTO` 生成一致快照，经完整性、外键、迁移和 SHA-256 校验后最后写入清单。产物为 `radishmind.db`、`platform.json`、`manifest.json`；数据库含用户材料，应私有保存。普通备份不含凭据文件，远端配置改为恢复目录中的 `secrets/provider-key` 引用。来源版本在清单中保留，不替代实际迁移集合兼容检查。
+备份与恢复目标必须不存在，父目录须先准备。备份按文件系统路径确定输出目录，并将绝对快照路径交给 SQLite `VACUUM INTO`。快照经完整性、外键、迁移和 SHA-256 校验后最后写入清单。产物为 `radishmind.db`、`platform.json`、`manifest.json`；数据库含用户材料，应私有保存。普通备份不含凭据文件，远端配置改为恢复目录中的 `secrets/provider-key` 引用。来源版本在清单中保留，不替代实际迁移集合兼容检查。
 
 `upgrade` 只允许当前二进制认识的迁移子集，先成功冷备份，再调用原迁移执行器。未知或校验不符的迁移不能升级；迁移失败保留数据库、备份和错误，不自动启动或回退。未完成的备份目录没有有效清单，不能恢复。必要时从备份恢复到另一目录并使用匹配版本调查，不覆盖唯一旧库。
 
 2026-10-31 新增的 `development_attempts` 与 `development_artifacts` 已纳入共享迁移集合；此前工作台库使用新构建时也须遵循上述显式升级流程。已有宿主机 / 容器验收记录针对当时迁移集，本轮受控开发测试只使用隔离数据库，未替日常库升级。新增表不会自动启用开发通道、SDK 或代码容器。
 
-恢复输出包含 `platform.json` 与 `data/radishmind.db`，保留原库和备份。启动前核对 Python、桥接脚本、Web 目录、监听来源和凭据，再执行 `check`。已知但不完整的迁移集需先 `upgrade`，才能 `serve`。恢复不会自动切换日常配置。
+恢复先把数据库复制到目标目录的 `data/radishmind.db.restoring`。文件校验和与数据库复验通过后，才改名为工作台读取的 `data/radishmind.db`。复制或复验中断时保留已写入的暂存文件供检查，重试请选择另一新目录。
+
+恢复成功的目录包含 `platform.json` 与 `data/radishmind.db`，保留原库和备份。启动前核对 Python、桥接脚本、Web 目录、监听来源和凭据，再执行 `check`。已知但不完整的迁移集需先 `upgrade`，才能 `serve`。恢复不会自动切换日常配置。
 
 ```bash
 ./start.sh workbench check --config var/workbench-restored-001/platform.json
@@ -125,7 +145,7 @@ docker compose --env-file deploy/.env.workbench -f deploy/docker-compose.workben
 docker compose --env-file deploy/.env.workbench -f deploy/docker-compose.workbench.yaml up --no-build
 ```
 
-根文件系统只读，只有数据目录和临时目录可写；配置 / 凭据只读挂载。容器非 root、无额外 capability、不自动重启，停止宽限期为 30 秒，日志有界。健康检查不调用模型，只证明服务已通过启动检查并回应 `/healthz`。2026-10-31 已实际验证本机 `linux/arm64` 构建 / 运行、正常停止、挂载权限与只读限制；`linux/amd64` 仍待实际验收。健康检查通过不能代替 Prompt / Workflow 执行、显式结果保存或独立用户验收。
+根文件系统只读，只有数据目录和临时目录可写；配置 / 凭据只读挂载。容器非 root、无额外 capability、不自动重启，停止宽限期为 30 秒，日志有界。健康检查不调用模型，只证明服务已通过启动检查并回应 `/healthz`。2026-10-31 已实际验证 `linux/arm64` 构建、运行与备份迁移。2026-12-01 在 OrbStack 仿真环境验证 `linux/amd64` 构建、固定响应执行、正常停止、只读挂载、冷重启与新目录恢复。健康检查通过不能代替 Prompt / Workflow 执行、显式结果保存或独立用户验收。
 
 ## Docker 备份与载体迁移
 

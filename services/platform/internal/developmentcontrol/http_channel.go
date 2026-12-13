@@ -49,7 +49,11 @@ func (r *Runtime) requestRecord(req *http.Request) (*Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	deadline, live := r.attemptDeadline(record.Control.delegation.Scope.AttemptID)
+	scope := record.Control.delegation.Scope
+	if scope.TaskID != scope.AttemptID && !hasControlEvent(record, "worker_claimed") {
+		return nil, ErrCredential
+	}
+	deadline, live := r.attemptDeadline(scope.AttemptID)
 	if !live || !r.now().Before(deadline) || record.Revoked || r.now().UnixMilli() >= record.Control.delegation.ExpiresAtMS {
 		return nil, ErrCredential
 	}
@@ -177,13 +181,12 @@ func (r *Runtime) handleEvents(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 	}
-	events := record.Control.Events()
-	if after < 0 || after > len(events) || limit < 1 || limit > 50 {
-		channelError(w, ErrContext)
+	page, err := pageAttemptEvents(record, after, limit)
+	if err != nil {
+		channelError(w, err)
 		return
 	}
-	end := min(after+limit, len(events))
-	writeChannelJSON(w, 200, map[string]any{"events": events[after:end], "next_sequence": end, "has_more": end < len(events), "record_version": record.Version})
+	writeChannelJSON(w, 200, page)
 }
 func writeChannelJSON(w http.ResponseWriter, status int, value any) {
 	data, err := json.Marshal(value)

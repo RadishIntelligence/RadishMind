@@ -1,8 +1,8 @@
 # 单 Agent 开发任务：公开交付合同 v1
 
-更新时间：2026-11-10（确认回执、幂等及重启归属）
+更新时间：2026-12-01（工作台固定响应技术验收）
 
-状态：阶段 0 的公开交付合同与固定 Go 单 Agent 首版范围已获项目所有者确认。公开 API、任务协调器和 Web 属于阶段 1 实现。
+状态：阶段 1 已落地公开交付 schema、本地身份目录 v3 的 `workspace_developer` 角色和全部 16 个正式会话路由。尝试事件、临时候选预览与显式保存已在隔离 SQLite 和固定响应测试中验证。正式 Web 已通过冻结 SDK / Docker 固定响应验收，覆盖候选测试、取消、保存、导出及冷重启精确重读。[验收记录](../devlogs/2026-W49.md#2026-12-01-正式工作台固定响应与隔离运行验收)
 
 所属功能：[实施与评测](../features/workflow/controlled-software-development-team/implementation-and-evaluation-plan-v1.md)、[运行状态与证据](../features/workflow/controlled-software-development-team/team-runtime-state-and-artifacts-v1.md)、[协作界面](../features/workflow/controlled-software-development-team/collaboration-workspace-ui-v1.md)。本页维护新增公开任务合同；底层委托、工具、事件与产物字段继续由[尝试控制](development-attempt-control-v1.md)和[开发产物](development-artifact-v1.md)负责。
 
@@ -45,9 +45,9 @@
 | 保存、导出 | 产物读取分别加既有 `development_artifacts:save / export` |
 | 查询自己的请求回执 | 任务操作回执需 `development_tasks:read`，保存回执需 `development_artifacts:read` |
 
-拟在阶段 1 的版本化角色目录增加叠加角色 `workspace_developer`：仅授予本表四项任务权限、三项产物权限及 `applications:read`，不拥有成员管理或其它应用执行权限。应用创建仍由既有 Builder 等角色负责。现有 Reader / Builder / Reviewer / Admin 的已存授权不得自动获得代码执行权限；管理员使用现有角色分配流程显式授予新角色，预览新增权限与目录版本。
+角色目录 `local_identity_builtin_roles_v3` 增加叠加角色 `workspace_developer`，授予本表四项任务权限、三项产物权限及 `applications:read`。应用创建仍由既有 Builder 等角色负责。管理员通过正式 Web 的现有角色分配流程，在精确工作区预览目录版本和权限并显式授予该角色。Reader、Builder、Reviewer 和 Admin 继续持有原有授权。
 
-角色目录升级必须保留旧版本分配的明确识别和冻结权限，不按新目录重算旧授权；版本未知或摘要不符拒绝。阶段 1 在原身份模块实现目录升级与管理界面的精确分配，不能用阶段 0 的 `local_identity_roles:assign` 管理资格直接包装正式执行接口，也不另建身份系统。
+已存 v1 / v2 分配按原目录版本、定义摘要和冻结权限核对。版本未知、摘要或授权集合不符的分配不参与授权。无目录版本的历史授权沿既有路径处理，新任务权限仅由版本化角色显式授予。正式任务执行检查本表精确权限和资源所有权。`local_identity_roles:assign` 继续只负责角色分配。
 
 取消不要求原模型配置仍可用，也不要求保留执行权限；它要求当前取消权限和原任务所有权。执行资格撤销、成员失效、应用归档或会话失效时，协调器主动停止新动作并请求终止，不依赖已失权用户再次点击取消。历史读取 / 导出不要求原模型在线；归档应用禁止新建、启动和新快照保存，自己的已保存包仍按现有合同读取。
 
@@ -55,7 +55,7 @@
 
 ## 公开 HTTP 面
 
-基路径记为 `A = /v1/user-workspace/applications/{application_id}`，工作区选择沿既有 `workspace_id` 参数；每个对象仍重查完整作用域。以下为待实现路由，当前不存在。
+基路径记为 `A = /v1/user-workspace/applications/{application_id}`，工作区选择沿既有 `workspace_id` 参数；每个对象仍重查完整作用域。下表列出已接入的完整合同。
 
 | 方法与相对路径 | 输入及返回 | 行为 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@
 | `GET A/development-tasks/{task_id}/attempts/{attempt_id}/events` | `after_sequence / limit` → 有序允许事件、`next_sequence / has_more / record_version` | 复用最多 50 项 / 总计 200 项的既有事件合同 |
 | `POST A/development-tasks/{task_id}/attempts/{attempt_id}/cancel` | `request_id / expected_version` → `202` 取消意图与当前状态 | 不把受理写成已停止；终态重复操作返回原状态 |
 | `GET A/development-tasks/{task_id}/attempts/{attempt_id}/artifact-preview` | 可信包、实际摘要、证据状态、原到期时间 | 仅资源结束确认后；浏览器不能上传包 |
-| `POST A/development-tasks/{task_id}/attempts/{attempt_id}/artifacts` | `request_id / expected_digest` → 已保存记录 | 调用既有保存服务并重新核对可信来源 |
+| `POST A/development-tasks/{task_id}/attempts/{attempt_id}/artifacts` | `request_id / expected_digest` → `200` 已保存记录 | 首次保存重新核对可信来源，同请求重提返回原记录 |
 | `GET A/development-artifacts` | `cursor / limit` → 自己的已保存包摘要 | 精确应用内列表，分页规则同任务；不合并旧结果正文 |
 | `GET A/development-artifacts/{artifact_id}` | 已保存记录及包 | 精确读取、重算校验，不依赖临时目录 |
 | `GET A/development-artifacts/{artifact_id}/export` | `request_id` → 单份 JSON 导出 | 既有独立导出权限；无公开链接、ZIP 或服务端导出历史 |
@@ -78,9 +78,11 @@
 
 列表游标是服务端编码的作用域、筛选和最后排序键，输入必须有界、严格校验；游标不能授予权限。首版只提供按创建顺序的有界历史，不增加跨账户搜索或多存储库汇总。事件采用短轮询，同一页面只允许一个在途请求；可见且活动时两秒一次，隐藏或失权即停，断线只重读同一游标。无 SSE、WebSocket 或浏览器直连内部监听器。
 
+事件分页默认 `after_sequence=0` 与 `limit=20`。当前末尾游标返回空事件数组，游标保持原值。超出末尾的游标返回 `400`，已持久化事件断档返回 `503`。
+
 ## JSON、摘要与错误
 
-阶段 1 首项代码工作将上述字段物化为一个 `contracts/development-task-delivery.schema.json`，Go 与 TypeScript 消费同一版本，不各自扩字段。本页是设计源，不把尚未物化的 schema 标作已验证。已有 attempt / artifact 子对象直接引用其 canonical schema，不复制新定义。
+[`development-task-delivery.schema.json`](../../contracts/development-task-delivery.schema.json) 是 Go 和 TypeScript 共用的公开结构合同。每个路由选择对应 `$defs`，例如任务创建使用 `create_task_request`，任务详情使用 `task_detail`。尝试计划、控制枚举、预算、事件和产物直接引用已有 canonical schema。
 
 | 字段组 | 设计约束 |
 | --- | --- |
@@ -89,9 +91,9 @@
 | 计划 | 嵌入既有 `development_attempt_plan.v1`；另记录固定来源版本、SDK / Go 镜像与执行器摘要、固定响应模式和保留规则版本 |
 | 确认 | `preparation_id / task_id / task_version / plan_revision / confirmation_digest / prepared_at_ms / expires_at_ms`，并展示其绑定的完整计划及安全资格摘要 |
 | 尝试投影 | 原 `phase / termination_status / record_version / budget`、明确 `usage_status`；资源核对 `not_requested / pending / unconfirmed / confirmed` 不合并进“成功” |
-| 受控执行投影 | `resource_status` 按模型连接 / SDK / 代码环境给出有界枚举；`active_tool` 绑定工具序号、名称、候选摘要与起始时间，空闲时明确无活动项。由可信协调器记录，不从 SDK 文本猜测；枚举与空值形式在物化 schema 时统一 |
+| 受控执行投影 | `resource_status` 分别表示模型连接、SDK 进程和代码环境的状态。`active_tool.state` 为 `idle` 或 `active`，活动项绑定工具序号、名称、候选摘要与起始时间。可信协调器记录投影，资源核对状态保持独立 |
 | 操作资格 | 每项操作分别为 `allowed` 与允许列表 `reason`；按钮和服务端使用相同原因语义，不能以缺字段当允许 |
-| 时间与金额 | UTC 毫秒安全整数；金额为整数 microUSD；未知用量保留明确状态，前端不能把账目占位零显示为实际零消耗 |
+| 时间与金额 | 新公开字段使用 UTC 毫秒安全整数，引用的既有产物合同沿用其日期格式。金额是整数 microUSD，未知用量保留明确状态 |
 
 拒绝未知 / 缺失 / 重复 / 大小写别名字段、非法 UTF-8、尾随 JSON、null 和不支持的枚举。元数据写请求最多 16 KiB；任务详情最多 64 KiB；事件页最多 256 KiB；开发包仍最多 1 MiB，读取 / 导出信封最多 2 MiB，全部以 UTF-8 字节计。
 
@@ -101,7 +103,7 @@
 
 ## 计划上限与启动事务
 
-首版上限取现有固定探针与控制合同的交集：模型调用 4 次、工具 3 次、单命令 120 秒、总期限 600 秒；token / 费用必须明确为正且不超过原合同上限。用户可降低预算，不得提高固定档案上限。预置任务消息与系统消息绑定精确摘要；配置成本不等于实际发生费用。
+首版上限取现有固定探针与控制合同的交集：模型调用 4 次、工具 3 次、单命令 120 秒、总期限 600 秒。首个可选模型引用为 `fixed_response:probe_list_filter_v1`，沿用固定响应联合验证的 1000 token 与 1000 microUSD 预算上限。用户可降低预算，不得提高固定档案上限。预置任务消息与系统消息绑定精确摘要；配置成本不等于实际发生费用。
 
 同一工作台的持久执行槽最多容纳一个未确认结束的开发尝试。SQLite 原子占用该槽，进程重启后仍沿用持久记录。忙时拒绝新启动。
 
@@ -110,7 +112,7 @@
 启动按以下顺序实现：
 
 1. 按上述规则检查当前权限并处理原回执。对首次启动，重查当前应用、模型、价格和执行档案，比较确认摘要、有效期与任务版本。
-2. 在共享 SQLite 同一事务中消费确认、占用执行槽、建立任务到尝试引用、保存启动请求回执和原尝试记录。创建失败全部回滚；现有 `Issue` 需支持这一可信宿主事务，不能先签发再补写任务链接。
+2. 在共享 SQLite 同一事务中消费确认、占用执行槽、建立任务到尝试引用、保存启动请求回执和原尝试记录。创建失败全部回滚；任务协调器与既有 `Issue` 复用同一套尝试签发和首事件写入逻辑。
 3. 提交后在当前进程向受控工作进程交接一次性凭据；认领记录先于进程启动。凭据只在内存和私有管道传递；响应只包含公开资源引用。
 4. SDK 和代码环境仍由原执行负责模块运行，资格重验、模型预留、工具消费及终止使用原合同。任何准备或启动错误写明确失败 / 未知结果，保留已提交回执，不自动新建尝试。
 
@@ -142,6 +144,26 @@
 计划仅含固定模板及配置引用，不持久化任意用户需求、草稿消息、代码或模型上下文。事件沿既有脱敏元数据。临时候选 24 小时与已保存包 64 份 / 64 MiB、单包 1 MiB 的规则保持。用户在保存前可查看实际代码、diff、日志脱敏和证据状态；失败 / 取消后的部分成果只有内容完整且资源结束确认才可保存。
 
 开发任务页包含自己的历史入口与已保存交付；应用结果库以明确“开发交付”类型链接精确开发包详情，不把开发包塞进旧 Session 文本字段，不展示不存在的跨类型总数。跨资产列表需要的开发摘要只由上述应用内列表提供，加载失败独立显示，不返回伪空目录。
+
+## SQLite 实现与宿主接线
+
+`development_tasks / 0001_development_tasks` 已加入工作台迁移集合。任务行持有唯一执行槽，计划修订、确认与请求回执独立保存。创建、修订、准备、启动、取消和保存均由 `TaskCoordinator` 在共享库内串行判断并提交。启动时为后续取消保留一个回执名额。公开计划摘要覆盖完整固定档案，底层委托仍沿用原尝试计划摘要。旧库按工作台既有流程停服、备份并显式升级。
+
+首次启动提交成功后仅向可信调用方交付一次内存凭据。回执重读只返回原引用。取消先提交原尝试的状态与凭据吊销，再通知进程停止。显式保存将产物与回执纳入同一事务，回执按产物读取权限查询。重启核对会将旧活动尝试标为 `outcome_unknown`，只接受与原实例、尝试和冻结档案相符的可信资源核对结果。核对缺失或不完整时保留执行槽。
+
+正式 HTTP 的任务元数据使用 `TaskMetadata` 读写共享库，每次按本地会话、当前授权和应用所有者核验。任务和已保存包按 UTC 毫秒时间及身份降序分页，游标绑定账户、租户、工作区、应用及列表类型。创建和修订成功返回 201。创建回执重提仍返回修订 1，当前计划已变化时标记 `plan_changed`；通过任务详情取得最新计划。已保存开发包沿用原包摘要核验与独立导出权限。
+
+工作台新增显式迁移 `0002_development_task_resources`。可信宿主调用 `TaskCoordinator.StartWorker` 时，首次启动事务同时记录执行实例、宿主 PID 和进程命名空间标识。只有首次提交才在宿主生命周期内准备私有目录，先持久认领，再启动 SDK 并经 stdin 交付凭据。重提只取已提交回执；提交后的失败仍可按原请求查找。宿主关闭会取消准备中的交接并等待资源核对。已签发的任务继续复查原会话当前的执行权限。
+
+资源账册分别记录模型调用、SDK 进程组和代码环境。模型派发与连接占用同事务提交，后端返回后记录连接已关闭；SDK 收到凭据前记录真实进程组，退出依据来自进程等待及进程组核对。SDK 退出证据不足时，宿主保留私有工作目录。代码环境只在绑定的沙箱完成清理后记为已结束。工作台持有数据锁并开始服务前，先将旧活动尝试标为 `outcome_unknown`。进程编号仅在原启动命名空间内用来查证已消失的进程或进程组。缺失编号、命名空间变化或归属未决时保留相应未知状态。
+
+可信宿主可通过 `Options.DevelopmentTaskDockerPath` 提供绝对 Docker CLI 路径，代码账册位于数据目录下的 `development-tasks/<attempt_id>/`。恢复先比对原任务、执行实例、冻结镜像、执行器和 Docker 实例身份，再核对容器名、精确 ID、镜像和标签；匹配后才按 ID 回收并复查。缺少执行环境时保留执行槽，历史仍可读。旧版尝试缺少逐项账册时保留未知。
+
+正式会话的准备接口返回 200 和已持久化的确认预览。启动接口返回 202，正文仅含 `task_id` 和 `attempt_id`。取消按尝试版本提交，返回 202、取消记录与当前投影。尝试详情和取消结果均在同一 SQLite 读事务内取得原控制状态、逐项资源及活动工具。`0003_development_task_tool_activity` 随派发事务记录工具序号、名称、派发前候选摘要和起始时间。
+
+事件页从同一持久读事务取得原尝试事件和记录版本。预览和首次保存都从原工作台进程持有的沙箱读取可信快照，并核对终止证据、完整委托和尝试阶段。临时来源缺失返回 `503`，原保留期届满返回 `410`。重启后未保存的快照不可用，原保存记录及其请求回执仍可精确重读。
+
+工作台显式配置 `workbench.development_tasks` 后建立专用回环通道。首次准备、首次启动和交接分别复核冻结输入、启动器、SDK 隔离及 Docker 实例。固定响应根据受信工具观测依次读取、修改、验证并结束，使用固定测试用量和价格。原会话、工作区权限、应用所有权和活动状态贯穿执行。缺少合格环境时详情显示 `execution_disabled`；读取和取消仍按各自权限处理，同内容重提仍可找回原回执。详见[工作台执行配置](../platform/local-persistent-workbench-operations-v1.md#单-agent-固定响应执行配置)。
 
 ## 实现拆分与验收
 

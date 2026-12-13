@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -83,6 +84,7 @@ func TestColdBackupRestorePreservesDataAndRejectsTampering(t *testing.T) {
 	}
 	db.Close()
 	cfg := config.Config{SQLiteDevDatabasePath: path, Provider: "mock", Model: "mock", APIKey: "must-not-be-backed-up", Workbench: config.WorkbenchConfig{TenantRef: "tenant_local", WorkspaceID: "workspace_local"}}
+	cfg.Workbench.DevelopmentTasks = &config.WorkbenchTaskExecution{LauncherPath: "/controller/launcher"}
 	backup := filepath.Join(t.TempDir(), "backup")
 	lock, err := Acquire(filepath.Dir(path))
 	if err != nil {
@@ -97,8 +99,8 @@ func TestColdBackupRestorePreservesDataAndRejectsTampering(t *testing.T) {
 	}
 	for _, name := range []string{"platform.json", "manifest.json"} {
 		data, err := os.ReadFile(filepath.Join(backup, name))
-		if err != nil || strings.Contains(string(data), cfg.APIKey) {
-			t.Fatal("secret copied or file missing")
+		if err != nil || strings.Contains(string(data), cfg.APIKey) || strings.Contains(string(data), cfg.Workbench.DevelopmentTasks.LauncherPath) || (name == "platform.json" && strings.Contains(string(data), `"development_tasks"`)) {
+			t.Fatal("missing backup file or machine-specific configuration copied", name)
 		}
 	}
 	restored := filepath.Join(t.TempDir(), "restored")
@@ -122,6 +124,34 @@ func TestColdBackupRestorePreservesDataAndRejectsTampering(t *testing.T) {
 	}
 	if _, err := Restore(context.Background(), backup, filepath.Join(t.TempDir(), "tampered")); err == nil {
 		t.Fatal("restored tampered backup")
+	}
+}
+
+func TestBackupUsesLiteralDestinationPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows directory names cannot contain a colon")
+	}
+	cfg := loadedWorkbenchConfig(t)
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("archive", 0700); err != nil {
+		t.Fatal(err)
+	}
+	backupErr := Backup(t.Context(), cfg, "file:archive", "test-build")
+	entries, err := os.ReadDir("archive")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("backup wrote outside its destination: %v (backup error: %v)", entries, backupErr)
+	}
+	if backupErr != nil {
+		t.Fatal(backupErr)
+	}
+	if _, err := Restore(t.Context(), "file:archive", "restored"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Inspect(t.Context(), filepath.Join("restored", "data", "radishmind.db"), false); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 
 	"radishmind.local/services/platform/internal/bridge"
 	"radishmind.local/services/platform/internal/config"
+	"radishmind.local/services/platform/internal/developmentartifact"
 	"radishmind.local/services/platform/internal/developmentcontrol"
 	"radishmind.local/services/platform/internal/sqlitedev"
 	"radishmind.local/services/platform/internal/workbench"
@@ -23,6 +24,9 @@ import (
 const serviceName = "radishmind-platform"
 
 type Options struct {
+	// A trusted workbench launcher may supply an absolute Docker CLI for
+	// recovery of its previously recorded code containers.
+	DevelopmentTaskDockerPath                  string
 	BuildVersion                               string
 	TestOnly                                   bool
 	ApplicationResultArtifactLibraryDevFixture bool
@@ -39,7 +43,13 @@ type Server struct {
 	developmentMu                 sync.Mutex
 	developmentClosed             bool
 	developmentRuntime            *developmentcontrol.Runtime
+	developmentStore              *developmentcontrol.SQLiteStore
 	developmentHTTP               *http.Server
+	developmentTaskHTTP           *http.Server
+	developmentTaskWatchDone      <-chan struct{}
+	developmentTaskRuntime        *developmentcontrol.Runtime
+	taskEnvironment               taskExecutionEnvironment
+	taskArtifactSource            developmentartifact.SourceReader
 	workbenchLock                 *workbench.Lock
 	closeWorkbenchAssets          func() error
 	httpServer                    *http.Server
@@ -473,6 +483,7 @@ func NewServerWithError(cfg config.Config, options Options) (*Server, error) {
 		}
 	}
 	registerLocalIdentityHTTPRoutes(mux, server)
+	registerDevelopmentTaskRoutes(mux, server)
 
 	mux.HandleFunc("GET /healthz", server.handleHealthz)
 	mux.HandleFunc("GET /v1/platform/overview", server.handlePlatformOverview)
@@ -665,6 +676,23 @@ func NewServerWithError(cfg config.Config, options Options) (*Server, error) {
 		server.closeWorkbenchAssets = closeAssets
 		server.workbenchLock = dataLock
 		lockTransferred = true
+		var taskEnv *workbenchTaskEnvironment
+		if settings := runtimeConfig.Workbench.DevelopmentTasks; settings != nil {
+			taskEnv = newWorkbenchTaskEnvironment(runtimeConfig, *settings)
+			if taskEnv.controllerDockerAvailable() {
+				server.options.DevelopmentTaskDockerPath = settings.DockerPath
+			}
+		}
+		if err = server.recoverWorkbenchTaskWorkers(); err != nil {
+			server.Close()
+			return nil, err
+		}
+		if taskEnv != nil {
+			if err = server.enableWorkbenchTaskChannel(taskEnv); err != nil {
+				server.Close()
+				return nil, err
+			}
+		}
 	}
 	server.httpServer = &http.Server{
 		Addr: runtimeConfig.ListenAddr,
